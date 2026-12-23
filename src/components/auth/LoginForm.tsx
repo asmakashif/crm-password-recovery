@@ -33,13 +33,12 @@ export function LoginForm() {
         return;
       }
       setMessage({ type: "success", text: "Sesión iniciada correctamente." });
-      router.refresh();
       const next = searchParams.get("next");
       const destination =
         next?.startsWith("/") && !next.startsWith("//") && !next.includes("\\")
           ? next
           : "/dashboard";
-      router.push(destination);
+      router.replace(destination);
     } catch {
       setMessage({
         type: "error",

@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LoginForm } from "@/components/auth/LoginForm";
 
 const signInWithPassword = vi.fn();
-const push = vi.fn();
+const replace = vi.fn();
+const refresh = vi.fn();
 
 vi.mock("@/lib/supabase/client", () => ({
   createSupabaseBrowserClient: () => ({
@@ -13,14 +14,15 @@ vi.mock("@/lib/supabase/client", () => ({
 }));
 
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, refresh: vi.fn() }),
+  useRouter: () => ({ replace, refresh }),
   useSearchParams: () => ({ get: () => null }),
 }));
 
 describe("LoginForm", () => {
   beforeEach(() => {
     signInWithPassword.mockReset();
-    push.mockReset();
+    replace.mockReset();
+    refresh.mockReset();
   });
 
   it("muestra validaciones cuando los campos están vacíos", async () => {
@@ -29,7 +31,7 @@ describe("LoginForm", () => {
     expect(await screen.findByText("El correo electrónico es obligatorio.")).toBeInTheDocument();
   });
 
-  it("inicia sesión y redirige al dashboard", async () => {
+  it("inicia sesión y reemplaza la ruta por el dashboard", async () => {
     signInWithPassword.mockResolvedValue({ error: null });
     render(<LoginForm />);
     await userEvent.type(screen.getByLabelText("Correo electrónico"), "crm@example.com");
@@ -39,7 +41,8 @@ describe("LoginForm", () => {
       email: "crm@example.com",
       password: "ClaveSegura123",
     });
-    expect(push).toHaveBeenCalledWith("/dashboard");
+    expect(replace).toHaveBeenCalledWith("/dashboard");
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("muestra un error para credenciales inválidas", async () => {
@@ -49,5 +52,6 @@ describe("LoginForm", () => {
     await userEvent.type(screen.getByLabelText("Contraseña"), "ClaveSegura123");
     await userEvent.click(screen.getByRole("button", { name: "Iniciar sesión" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("correo o la contraseña no son válidos");
+    expect(replace).not.toHaveBeenCalled();
   });
 });
